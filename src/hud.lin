@@ -1,0 +1,53 @@
+fun Digits(n: I64, width: I64) -> String {
+	var s = I64ToString(n)
+	for s.Len() < width {
+		s = "0" + s
+	}
+	s
+}
+
+fun SyncHUD(s: ^LinSorter) {
+	if s.trace && s.active != PatchID(s) {
+		Println("Parcel: patch=" + I64ToString(PatchID(s)) + " express=" + I64ToString(ExpressLane(s)) + " total=" + I64ToString(s.total))
+	}
+	s.active = PatchID(s)
+	let hud = Child(s.node, "../Hud")
+	if hud == 0 { return }
+	let patched = s.active > 0
+	Caption(Child(hud, "Total"), Digits(s.total, 4), false)
+	var i = 0
+	for i < 3 {
+		Caption(Child(hud, "Count" + I64ToString(i)), Digits(s.counts[i], 2), false)
+		i += 1
+	}
+	Display(Child(hud, "Pause/Icon"), !s.paused)
+	Display(Child(hud, "Pause/Play"), s.paused)
+	Display(Child(hud, "Audio/Icon"), s.audio)
+	Display(Child(hud, "Audio/Muted"), !s.audio)
+	Caption(Child(hud, "Speed"), I64ToString(s.speed) + "×", true)
+	let rule = if s.active > 1 {
+		"已应用源码改动"
+	} else if patched {
+		"闪电件优先送往 B 箱"
+	} else {
+		"按包裹颜色分拣"
+	}
+	Caption(Child(hud, "Rule"), rule, false)
+	let slot = s.serial % 6
+	let express = slot == 0 || slot == 3
+	let lane = if s.lane < 0 { Route(slot) } else { s.lane }
+	let name = if lane == 0 {
+		"A"
+	} else if lane == 1 {
+		"B"
+	} else {
+		"C"
+	}
+	Display(Child(hud, "Flash"), express)
+	Display(Child(hud, "Box"), !express)
+	let kind = if express { "闪电件" } else { "普通件" }
+	Caption(Child(hud, "Dispatch"), kind + "  →  " + name + " 箱", false)
+	Caption(Child(hud, "Version"), if patched { "LIN  /  PATCH " + I64ToString(s.active) } else { "LIN  /  BASE" }, false)
+	Caption(Child(hud, "Patch"), if patched { "回滚补丁" } else { "加载补丁" }, true)
+	Volume(Child(s.node, "../Chime"), if s.audio { -6.0 } else { -80.0 })
+}

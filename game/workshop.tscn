@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://art/sorter.glb" id="1_model"]
+[ext_resource type="Shader" path="res://materials/bench.gdshader" id="2_bench"]
+
+[ext_resource type="PackedScene" path="res://ui/panel.tscn" id="3_hud"]
+[ext_resource type="AudioStream" path="res://audio/grab.wav" id="4_grab"]
+[ext_resource type="AudioStream" path="res://audio/sorted.wav" id="5_sorted"]
+
+[sub_resource type="Environment" id="Atmosphere"]
+background_mode = 1
+background_color = Color(0.8,0.88,0.9,1)
+ambient_light_source = 2
+ambient_light_color = Color(0.91,0.95,1.0,1)
+ambient_light_energy = 0.68
+reflected_light_source = 1
+tonemap_mode = 2
+tonemap_exposure = 0.99
+tonemap_white = 3.6
+ssao_enabled = true
+ssao_radius = 1.20
+ssao_intensity = 2.7
+ssao_power = 1.44
+ssao_light_affect = 0.27
+
+[sub_resource type="ShaderMaterial" id="Surface"]
+shader = ExtResource("2_bench")
+
+[sub_resource type="PlaneMesh" id="Ground"]
+material = SubResource("Surface")
+size = Vector2(120, 120)
+
+[node name="Workshop" type="Node3D"]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Atmosphere")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.71, 0)
+mesh = SubResource("Ground")
+cast_shadow = 0
+
+[node name="Key" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-55, -38, 0)
+light_color = Color(1,0.945,0.83,1)
+light_energy = 1.42
+light_angular_distance = 2.6
+shadow_enabled = true
+shadow_bias = 0.035
+shadow_normal_bias = 1.0
+shadow_blur = 0.8
+directional_shadow_mode = 0
+directional_shadow_max_distance = 45.0
+
+[node name="Rim" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-24, 139, 0)
+light_color = Color(0.84,0.92,1,1)
+light_energy = 0.41
+
+[node name="Camera" type="Camera3D" parent="."]
+projection = 1
+position = Vector3(9.20, 14.41, 18.14)
+rotation_degrees = Vector3(-35, 26, 0)
+size = 11.95
+current = true
+near = 0.25
+far = 75.0
+
+[node name="Plant" parent="." instance=ExtResource("1_model")]
+
+[node name="Sorter" type="LinSorter" parent="."]
+speed = 1
+
+[node name="Grab" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_grab")
+volume_db = -7.5
+
+[node name="Chime" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_sorted")
+volume_db = -6.0
+
+[node name="Hud" parent="." instance=ExtResource("3_hud")]
+
+[connection signal="sorted" from="Sorter" to="Chime" method="play"]
+[connection signal="pressed" from="Hud/Pause" to="Sorter" method="toggle_pause"]
+[connection signal="pressed" from="Hud/Speed" to="Sorter" method="cycle_speed"]
+[connection signal="pressed" from="Hud/Audio" to="Sorter" method="toggle_sound"]
+[connection signal="pressed" from="Hud/Patch" to="Sorter" method="toggle_patch"]
+
+[editable path="Hud"]

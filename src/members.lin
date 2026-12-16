@@ -1,0 +1,167 @@
+//! GDExtension has two call paths. Dynamic calls use Variants, typed calls pass native storage.
+import std.ffi
+
+@ReprC
+struct PropertyInfo {
+	typ: I32 = 2
+	name: I64
+	className: I64
+	hint: I32 = 0
+	hintString: I64
+	usage: U32 = 6
+}
+
+@ReprC
+struct MethodInfo {
+	name: I64
+	data: I64
+	call: I64
+	ptrcall: I64
+	flags: U32 = 1
+	returns: U8 = 1
+	result: I64 = 0
+	resultMeta: I32 = 0
+	count: U32 = 0
+	args: I64 = 0
+	metadata: I64 = 0
+	defaults: U32 = 0
+	defaultValues: I64 = 0
+}
+
+fun Convert(typ: I32, dst: I64, src: I64, toVariant: Bool) {
+	unsafe {
+		let which = if toVariant { "get_variant_from_type_constructor" } else { "get_variant_to_type_constructor" }
+		let factory = Proc(which) as ffi.CFunc[(I32) -> I64]
+		let convert = factory(typ) as ffi.CFunc[(I64, I64) -> Unit]
+		convert(dst, src)
+	}
+}
+
+// A negative method tag denotes a one-integer property setter.
+fun Call(tag: I64, instance: U64, args: *I64, count: I64, out: I64, err: *I32) {
+	unsafe {
+		let nil = Proc("variant_new_nil") as ffi.CFunc[(I64) -> Unit]
+		nil(out)
+		let arity = if tag < 0 { 1 } else { 0 }
+		err[0] = 0
+		if count != arity {
+			err[0] = if count > arity { 3 as I32 } else { 4 as I32 }
+			err[2] = arity as I32
+			return
+		}
+		if let .Some(s) = ffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
+			if tag < 0 {
+				let kind = Proc("variant_get_type") as ffi.CFunc[(I64) -> I32]
+				if kind(args[0]) != 2 {
+					err[0] = 2
+					err[1] = 0
+					err[2] = 2
+					return
+				}
+				var value = 0
+				Convert(2, &value as I64, args[0], false)
+				_ = Dispatch(-tag, s, value)
+			} else {
+				let value = Dispatch(tag, s, 0)
+				Convert(2, out, &value as I64, true)
+			}
+		} else {
+			err[0] = 5
+		}
+	}
+}
+
+fun NativeCall(tag: I64, instance: U64, args: *I64, out: I64) {
+	if let .Some(s) = ffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
+		unsafe {
+			if tag < 0 {
+				_ = Dispatch(-tag, s, *(args[0] as *I64))
+				return
+			}
+			let value = Dispatch(tag, s, 0)
+			if out != 0 {
+				*(out as *I64) = value
+			}
+		}
+	}
+}
+
+fun RegisterMethod(name: String, code: I64, setter: Bool) {
+	unsafe {
+		let key = Name(name)
+		let label = Name("value")
+		let empty = 0
+		let meta: I32 = 0
+		let info = PropertyInfo{
+			name: &label as I64
+			className: &empty as I64
+			hintString: &empty as I64
+		}
+		var method = MethodInfo{
+			name: &key as I64
+			data: code
+			call: ffi.CFunc.Of(Call).Addr()
+			ptrcall: ffi.CFunc.Of(NativeCall).Addr()
+			result: &info as I64
+		}
+		if setter {
+			method.data = -code
+			method.returns = 0
+			method.result = 0
+			method.count = 1
+			method.args = &info as I64
+			method.metadata = &meta as I64
+		}
+		let register = Proc("classdb_register_extension_class_method") as ffi.CFunc[(I64, *I64, *MethodInfo) -> Unit]
+		register(library, &classKey, &method)
+		DropValue(21, label)
+		DropValue(21, key)
+	}
+}
+
+fun RegisterProperty(name: String, code: I64) {
+	RegisterMethod("get_" + name, code, false)
+	RegisterMethod("set_" + name, code + 1, true)
+	unsafe {
+		let prop = Name(name)
+		let getter = Name("get_" + name)
+		let setter = Name("set_" + name)
+		let empty = 0
+		let info = PropertyInfo{
+			name: &prop as I64
+			className: &empty as I64
+			hintString: &empty as I64
+		}
+		let add = Proc("classdb_register_extension_class_property") as ffi.CFunc[(I64, *I64, *PropertyInfo, *I64, *I64) -> Unit]
+		add(library, &classKey, &info, &setter, &getter)
+		DropValue(21, prop)
+		DropValue(21, getter)
+		DropValue(21, setter)
+	}
+}
+
+fun RegisterSignal(name: String) {
+	unsafe {
+		let n = Name(name)
+		let add = Proc("classdb_register_extension_class_signal") as ffi.CFunc[(I64, *I64, *I64, I64, I64) -> Unit]
+		add(library, &classKey, &n, 0, 0)
+		DropValue(21, n)
+	}
+}
+
+fun Emit(node: I64) {
+	unsafe {
+		let name = Name(SignalName())
+		var v: Array[I64, 3] = Array.Zero()
+		var out: Array[I64, 3] = Array.Zero()
+		var err: Array[I32, 3] = Array.Zero()
+		let arg = v.AsPtr() as I64
+		Convert(21, arg, &name as I64, true)
+		let call = Proc("object_method_bind_call") as ffi.CFunc[(I64, I64, *I64, I64, *I64, *I32) -> Unit]
+		call(Bind("Object", "emit_signal", 4047867050), node, &arg, 1, out.AsPtr(), err.AsPtr())
+		let drop = Proc("variant_destroy") as ffi.CFunc[(*I64) -> Unit]
+		drop(out.AsPtr())
+		drop(v.AsPtr())
+		DropValue(21, name)
+	}
+}

@@ -1,0 +1,30 @@
+import std.hot
+
+@GodotMethod("toggle_patch")
+pub fun TogglePatch(s: ^LinSorter) -> I64 {
+	if hot.ActivePatchId() != 0 {
+		hot.RevertAll()
+	} else {
+		let path = Absolute("res://bin/priority.lbc")
+		match hot.LoadPatchFile(path) {
+			.Ok(_) => {}
+			.Err(e) => {
+				Println("Parcel: cannot load " + path + " (" + e + ")")
+				Caption(Child(s.node, "../Hud/Rule"), "补丁不可用", false)
+				return -1
+			}
+		}
+	}
+	SyncHUD(s)
+	PatchID(s)
+}
+
+@GodotMethod("patch_id")
+pub fun PatchID(s: ^LinSorter) -> I64 {
+	hot.ActivePatchId() as I64
+}
+
+@GodotMethod("express_lane")
+pub fun ExpressLane(s: ^LinSorter) -> I64 {
+	LaneFor(0, true)
+}

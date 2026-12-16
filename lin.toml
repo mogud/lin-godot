@@ -1,0 +1,12 @@
+[package]
+name = "parcel"
+version = "0.1.0"
+entry = "src"
+shared = true
+hot_update = true
+
+[[generators]]
+name = "register"
+phase = "sem"
+entry = "tools/register"
+output = ".lin/gen/register"

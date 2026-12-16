@@ -1,0 +1,14 @@
+//! This example binds one Node, integer properties and no-argument actions.
+@Attribute(targets: [.Struct])
+pub struct GodotNode {
+	pub parent: String
+	pub signalName: String
+}
+
+@Attribute(targets: [.Func])
+pub struct GodotMethod {
+	pub name: String
+}
+
+@Attribute(targets: [.Field])
+pub struct Property {}

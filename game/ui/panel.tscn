@@ -1,0 +1,518 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://icon.svg" id="icon"]
+[ext_resource type="Texture2D" path="res://ui/pause.svg" id="pause"]
+[ext_resource type="Texture2D" path="res://ui/play.svg" id="play"]
+[ext_resource type="Texture2D" path="res://ui/audio.svg" id="audio"]
+[ext_resource type="Texture2D" path="res://ui/muted.svg" id="muted"]
+[ext_resource type="Texture2D" path="res://ui/bolt.svg" id="bolt"]
+
+[sub_resource type="SystemFont" id="UI"]
+font_names = PackedStringArray("Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI")
+font_weight = 600
+subpixel_positioning = 1
+
+[sub_resource type="SystemFont" id="Display"]
+font_names = PackedStringArray("Bahnschrift", "Segoe UI", "Microsoft YaHei")
+font_weight = 700
+subpixel_positioning = 1
+
+[sub_resource type="SystemFont" id="Regular"]
+font_names = PackedStringArray("Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI")
+font_weight = 400
+subpixel_positioning = 1
+
+[sub_resource type="StyleBoxFlat" id="Shell"]
+bg_color = Color(1, 0.992, 0.965, 0.96)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+shadow_color = Color(0.125, 0.204, 0.275, 0.13)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="Console"]
+bg_color = Color(0.086, 0.184, 0.247, 1)
+corner_radius_top_left = 25
+corner_radius_top_right = 25
+corner_radius_bottom_right = 25
+corner_radius_bottom_left = 25
+shadow_color = Color(0.125, 0.204, 0.275, 0.13)
+shadow_size = 9
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="Key"]
+bg_color = Color(1, 0.992, 0.965, 1)
+corner_radius_top_left = 17
+corner_radius_top_right = 17
+corner_radius_bottom_right = 17
+corner_radius_bottom_left = 17
+shadow_color = Color(0.125, 0.204, 0.275, 0.13)
+shadow_size = 5
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="KeyHover"]
+bg_color = Color(0.878, 0.98, 0.98, 1)
+corner_radius_top_left = 17
+corner_radius_top_right = 17
+corner_radius_bottom_right = 17
+corner_radius_bottom_left = 17
+shadow_color = Color(0.125, 0.204, 0.275, 0.13)
+shadow_size = 5
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="KeyDown"]
+bg_color = Color(0.675, 0.918, 0.859, 1)
+corner_radius_top_left = 17
+corner_radius_top_right = 17
+corner_radius_bottom_right = 17
+corner_radius_bottom_left = 17
+
+[sub_resource type="StyleBoxFlat" id="Start"]
+bg_color = Color(1, 0.537, 0.275, 1)
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_right = 15
+corner_radius_bottom_left = 15
+
+[sub_resource type="StyleBoxFlat" id="StartHover"]
+bg_color = Color(1, 0.682, 0.412, 1)
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_right = 15
+corner_radius_bottom_left = 15
+
+[sub_resource type="StyleBoxFlat" id="StartDown"]
+bg_color = Color(1, 0.467, 0.2, 1)
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_right = 15
+corner_radius_bottom_left = 15
+
+[sub_resource type="StyleBoxFlat" id="Red"]
+bg_color = Color(1, 0.408, 0.294, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="Honey"]
+bg_color = Color(1, 0.706, 0.22, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="Mint"]
+bg_color = Color(0.196, 0.792, 0.745, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxFlat" id="Line"]
+bg_color = Color(0.796, 0.831, 0.824, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="InputEventKey" id="EventPause"]
+physical_keycode = 32
+
+[sub_resource type="Shortcut" id="KeyPause"]
+events = [SubResource("EventPause")]
+
+[sub_resource type="InputEventKey" id="EventSpeed"]
+physical_keycode = 70
+
+[sub_resource type="Shortcut" id="KeySpeed"]
+events = [SubResource("EventSpeed")]
+
+[sub_resource type="InputEventKey" id="EventAudio"]
+physical_keycode = 77
+
+[sub_resource type="Shortcut" id="KeyAudio"]
+events = [SubResource("EventAudio")]
+
+[sub_resource type="InputEventKey" id="EventPatch"]
+physical_keycode = 80
+
+[sub_resource type="Shortcut" id="KeyPatch"]
+events = [SubResource("EventPatch")]
+
+[node name="Hud" type="CanvasLayer"]
+
+[node name="Logo" type="TextureRect" parent="."]
+offset_left = 52
+offset_top = 46
+offset_right = 124
+offset_bottom = 118
+mouse_filter = 2
+texture = ExtResource("icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="."]
+offset_left = 140
+offset_top = 38
+offset_right = 530
+offset_bottom = 93
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 44
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+text = "Parcel Shift"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Tag" type="Label" parent="."]
+offset_left = 142
+offset_top = 92
+offset_right = 522
+offset_bottom = 120
+mouse_filter = 2
+theme_override_fonts/font = SubResource("UI")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.271, 0.376, 0.416, 1)
+text = "LIN  ×  GODOT     /     智能分拣工厂"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Ticket" type="Panel" parent="."]
+offset_left = 1054
+offset_top = 42
+offset_right = 1545
+offset_bottom = 133
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Shell")
+
+[node name="Sorted" type="Label" parent="."]
+offset_left = 1081
+offset_top = 56
+offset_right = 1185
+offset_bottom = 82
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Regular")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.271, 0.376, 0.416, 1)
+text = "已分拣"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Total" type="Label" parent="."]
+offset_left = 1080
+offset_top = 80
+offset_right = 1195
+offset_bottom = 123
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+text = "0000"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Bar" type="Panel" parent="."]
+offset_left = 1194
+offset_top = 63
+offset_right = 1196
+offset_bottom = 112
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Line")
+
+[node name="Lane0" type="Panel" parent="."]
+offset_left = 1218
+offset_top = 69
+offset_right = 1253
+offset_bottom = 105
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Red")
+
+[node name="Tag0" type="Label" parent="."]
+offset_left = 1218
+offset_top = 68
+offset_right = 1253
+offset_bottom = 106
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+text = "A"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Count0" type="Label" parent="."]
+offset_left = 1264
+offset_top = 62
+offset_right = 1323
+offset_bottom = 112
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+text = "00"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Lane1" type="Panel" parent="."]
+offset_left = 1325
+offset_top = 69
+offset_right = 1360
+offset_bottom = 105
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Honey")
+
+[node name="Tag1" type="Label" parent="."]
+offset_left = 1325
+offset_top = 68
+offset_right = 1360
+offset_bottom = 106
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+text = "B"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Count1" type="Label" parent="."]
+offset_left = 1371
+offset_top = 62
+offset_right = 1430
+offset_bottom = 112
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+text = "00"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Lane2" type="Panel" parent="."]
+offset_left = 1432
+offset_top = 69
+offset_right = 1467
+offset_bottom = 105
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Mint")
+
+[node name="Tag2" type="Label" parent="."]
+offset_left = 1432
+offset_top = 68
+offset_right = 1467
+offset_bottom = 106
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+text = "C"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Count2" type="Label" parent="."]
+offset_left = 1478
+offset_top = 62
+offset_right = 1537
+offset_bottom = 112
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+text = "00"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Pause" type="Button" parent="."]
+offset_left = 52
+offset_top = 881
+offset_right = 120
+offset_bottom = 949
+tooltip_text = "暂停或继续  [Space]"
+shortcut = SubResource("KeyPause")
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_hover_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_pressed_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_focus_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("KeyHover")
+theme_override_styles/pressed = SubResource("KeyDown")
+text = ""
+
+[node name="Icon" type="TextureRect" parent="Pause"]
+offset_left = 18
+offset_top = 18
+offset_right = 50
+offset_bottom = 50
+mouse_filter = 2
+texture = ExtResource("pause")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Play" type="TextureRect" parent="Pause"]
+offset_left = 18
+offset_top = 18
+offset_right = 50
+offset_bottom = 50
+mouse_filter = 2
+texture = ExtResource("play")
+expand_mode = 1
+stretch_mode = 5
+visible = false
+
+[node name="Speed" type="Button" parent="."]
+offset_left = 136
+offset_top = 881
+offset_right = 212
+offset_bottom = 949
+tooltip_text = "切换一倍或两倍速度  [F]"
+shortcut = SubResource("KeySpeed")
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_hover_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_pressed_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_focus_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("KeyHover")
+theme_override_styles/pressed = SubResource("KeyDown")
+text = "1×"
+
+[node name="Audio" type="Button" parent="."]
+offset_left = 228
+offset_top = 881
+offset_right = 296
+offset_bottom = 949
+tooltip_text = "开启或关闭音效  [M]"
+shortcut = SubResource("KeyAudio")
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_hover_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_pressed_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_focus_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("Key")
+theme_override_styles/hover = SubResource("KeyHover")
+theme_override_styles/pressed = SubResource("KeyDown")
+text = ""
+
+[node name="Icon" type="TextureRect" parent="Audio"]
+offset_left = 18
+offset_top = 18
+offset_right = 50
+offset_bottom = 50
+mouse_filter = 2
+texture = ExtResource("audio")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Muted" type="TextureRect" parent="Audio"]
+offset_left = 18
+offset_top = 18
+offset_right = 50
+offset_bottom = 50
+mouse_filter = 2
+texture = ExtResource("muted")
+expand_mode = 1
+stretch_mode = 5
+visible = false
+
+[node name="Delivery" type="Panel" parent="."]
+offset_left = 324
+offset_top = 881
+offset_right = 566
+offset_bottom = 949
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Shell")
+
+[node name="Flash" type="TextureRect" parent="."]
+offset_left = 341
+offset_top = 898
+offset_right = 375
+offset_bottom = 932
+mouse_filter = 2
+texture = ExtResource("bolt")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Box" type="TextureRect" parent="."]
+offset_left = 341
+offset_top = 898
+offset_right = 375
+offset_bottom = 932
+mouse_filter = 2
+texture = ExtResource("icon")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Dispatch" type="Label" parent="."]
+offset_left = 388
+offset_top = 881
+offset_right = 556
+offset_bottom = 949
+mouse_filter = 2
+theme_override_fonts/font = SubResource("UI")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+text = "闪电件  →  A 箱"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="PatchTray" type="Panel" parent="."]
+offset_left = 1080
+offset_top = 847
+offset_right = 1545
+offset_bottom = 955
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Console")
+
+[node name="Version" type="Label" parent="."]
+offset_left = 1108
+offset_top = 860
+offset_right = 1342
+offset_bottom = 896
+mouse_filter = 2
+theme_override_fonts/font = SubResource("Display")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.404, 0.882, 0.757, 1)
+text = "LIN  /  BASE"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Rule" type="Label" parent="."]
+offset_left = 1108
+offset_top = 893
+offset_right = 1352
+offset_bottom = 935
+mouse_filter = 2
+theme_override_fonts/font = SubResource("UI")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.992, 0.965, 1)
+text = "按包裹颜色分拣"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Patch" type="Button" parent="."]
+offset_left = 1360
+offset_top = 868
+offset_right = 1523
+offset_bottom = 933
+tooltip_text = "加载或回滚 Lin 补丁  [P]。闪电件优先送往 B 箱，已经夹住的包裹保持原目的地。"
+shortcut = SubResource("KeyPatch")
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_hover_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_pressed_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_colors/font_focus_color = Color(0.086, 0.184, 0.247, 1)
+theme_override_fonts/font = SubResource("UI")
+theme_override_font_sizes/font_size = 21
+theme_override_styles/normal = SubResource("Start")
+theme_override_styles/hover = SubResource("StartHover")
+theme_override_styles/pressed = SubResource("StartDown")
+text = "加载补丁"

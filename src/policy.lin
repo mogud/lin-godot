@@ -1,0 +1,4 @@
+//! The only function replaced in the demonstration patch. 0=A, 1=B, 2=C.
+pub fun LaneFor(color: I64, express: Bool) -> I64 {
+	color
+}

@@ -1,0 +1,138 @@
+//! State belongs to one Godot node. Only LaneFor changes when the patch is loaded.
+import core.math
+import std.os
+import std.hot
+import std.fs
+
+@GodotNode("Node", "sorted")
+pub struct LinSorter {
+	node: I64
+	tree: I64 = 0
+	closing: F64 = 0.0
+	@Property
+	pub speed: I64 = 1
+	paused: Bool = false
+	audio: Bool = true
+	total: I64 = 0
+	serial: I64 = 0
+	counts: Array[I64, 3] = Array.Zero()
+	progress: F64 = 0.0
+	lane: I64 = -1
+	fan: F64 = 0.0
+	attached: Bool = false
+	view: ?^Plant = .None
+	trace: Bool = false
+	watch: String = ""
+	poll: F64 = 0.0
+	active: I64 = -1
+}
+
+@GodotMethod("sorted_count")
+pub fun SortedCount(s: ^LinSorter) -> I64 {
+	s.total
+}
+
+@GodotMethod("current_lane")
+pub fun CurrentLane(s: ^LinSorter) -> I64 {
+	s.lane
+}
+
+@GodotMethod("toggle_pause")
+pub fun TogglePause(s: ^LinSorter) -> I64 {
+	s.paused = !s.paused
+	SyncHUD(s)
+	s.paused as I64
+}
+
+@GodotMethod("cycle_speed")
+pub fun CycleSpeed(s: ^LinSorter) -> I64 {
+	s.speed = if s.speed == 1 { 2 } else { 1 }
+	SyncHUD(s)
+	s.speed
+}
+
+@GodotMethod("toggle_sound")
+pub fun ToggleSound(s: ^LinSorter) -> I64 {
+	s.audio = !s.audio
+	SyncHUD(s)
+	s.audio as I64
+}
+
+fun ColorOf(slot: I64) -> I64 {
+	if slot == 0 || slot == 4 { return 0 }
+	if slot == 1 || slot == 3 { return 2 }
+	1
+}
+
+fun Route(slot: I64) -> I64 {
+	math.ClampI64(LaneFor(ColorOf(slot), slot == 0 || slot == 3), 0, 2)
+}
+
+fun Tick(s: ^LinSorter, dt: F64) {
+	if !s.attached {
+		s.attached = true
+		let root = Child(s.node, "../Plant")
+		if root == 0 { return }
+		s.speed = math.ClampI64(s.speed, 1, 2)
+		s.view = .Some(Attach(root))
+		s.tree = HandleClose(s.node)
+		s.trace = os.Env("PARCEL_TRACE") == "1"
+		s.watch = os.Env("PARCEL_WATCH")
+		SyncHUD(s)
+	}
+	if s.closing > 0.0 {
+		s.closing -= math.Clamp(dt, 0.0, 0.04)
+		if s.closing <= 0.0 {
+			Quit(s.tree)
+		}
+		return
+	}
+	if s.watch != "" {
+		s.poll += dt
+		if s.poll >= 0.25 {
+			s.poll = 0.0
+			if s.active > 1 && !fs.Exists(s.watch) {
+				hot.RevertAll()
+			} else {
+				_ = hot.PollWatchFile(s.watch)
+			}
+		}
+	}
+	if s.active != PatchID(s) {
+		SyncHUD(s)
+	}
+	if s.paused { return }
+	let step = math.Clamp(dt, 0.0, 0.08) * math.ClampI64(s.speed, 1, 2) as F64
+	s.fan += step * 5.1
+	if s.fan >= math.TAU {
+		s.fan -= math.TAU
+	}
+	let prev = s.progress
+	s.progress += step / 3.55
+	if s.progress >= 1.0 {
+		s.progress -= 1.0
+		s.serial += 1
+		s.lane = -1
+		SyncHUD(s)
+	}
+	let slot = s.serial % 6
+	// Latch the destination on pickup. A reload never redirects the box in the air.
+	if s.progress >= 0.14 && s.lane < 0 {
+		s.lane = Route(slot)
+		if s.audio {
+			Sound(Child(s.node, "../Grab"))
+		}
+	}
+	if let .Some(p) = s.view {
+		Animate(p, s, slot)
+	}
+	if prev < 0.76 && s.progress >= 0.76 {
+		s.counts[s.lane] += 1
+		s.total += 1
+		if s.trace {
+			Println("Parcel: sorted=" + I64ToString(s.total) + " slot=" + I64ToString(slot) + " lane=" + I64ToString(s.lane))
+		}
+		SyncHUD(s)
+		Emit(s.node)
+	}
+}

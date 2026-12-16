@@ -1,0 +1,112 @@
+//! All lengths use the mesh's local metres. The two links rotate about local Z.
+import core.math
+
+struct Plant {
+	yaw: I64
+	upper: I64
+	fore: I64
+	level: I64
+	head: I64
+	left: I64
+	right: I64
+	fan: I64
+	belt: I64
+	boxes: List[I64]
+	lamps: List[I64]
+}
+
+fun Attach(root: I64) -> ^Plant {
+	let arm = Child(root, "Yaw")
+	let upper = Child(arm, "Upper")
+	let fore = Child(upper, "Fore")
+	let level = Child(fore, "Level")
+	let head = Child(level, "Head")
+	let boxes: List[I64] = []
+	let lamps: List[I64] = []
+	var i = 0
+	for i < 6 {
+		boxes.Push(Child(root, "Parcel" + I64ToString(i)))
+		if i < 3 {
+			lamps.Push(Child(root, "Lamp" + I64ToString(i)))
+		}
+		i += 1
+	}
+	box Plant{
+		yaw: arm
+		upper: upper
+		fore: fore
+		level: level
+		head: head
+		left: Child(head, "Left")
+		right: Child(head, "Right")
+		fan: Child(root, "Fan")
+		belt: Child(root, "Rollers")
+		boxes: boxes
+		lamps: lamps
+	}
+}
+
+fun Ease(x: F64, start: F64, end: F64) -> F64 {
+	let t = math.Clamp((x - start) / (end - start), 0.0, 1.0)
+	t * t * (3.0 - 2.0 * t)
+}
+
+fun Aim(p: ^Plant, x: F64, y: F64, z: F64, gap: F64) {
+	let dx = x - 1.35
+	let dz = z + 1.60
+	let dy = y - 1.70
+	let reach = math.Sqrt(dx * dx + dz * dz)
+	let yaw = math.Atan2(-dz, dx)
+	let c = math.Clamp((reach * reach + dy * dy - 2.54 * 2.54 - 2.38 * 2.38) / (2.0 * 2.54 * 2.38), -1.0, 1.0)
+	let sinElbow = math.Sqrt(1.0 - c * c)
+	let elbow = -math.Atan2(sinElbow, c)
+	let shoulder = math.Atan2(dy, reach) + math.Atan2(2.38 * sinElbow, 2.54 + 2.38 * c)
+	Rotate(p.yaw, 0.0, yaw, 0.0)
+	Rotate(p.upper, 0.0, 0.0, shoulder)
+	Rotate(p.fore, 0.0, 0.0, elbow)
+	Rotate(p.level, 0.0, 0.0, -shoulder - elbow)
+	Rotate(p.head, 0.0, -yaw, 0.0)
+	Move(p.left, -gap, 0.0, 0.0)
+	Move(p.right, gap, 0.0, 0.0)
+}
+
+fun Animate(p: ^Plant, s: ^LinSorter, slot: I64) {
+	let t = s.progress
+	let swing = Ease(t, 0.232, 0.568) - Ease(t, 0.716, 0.986)
+	let grasp = Ease(t, 0.088, 0.14) - Ease(t, 0.603, 0.648)
+	let laneX = -1.38 + s.lane as F64 * 2.28
+	let x = math.Lerp(-0.815, laneX, swing)
+	let z = math.Lerp(-0.32, 2.05, swing)
+	let lift = 3.15 - 0.952 * (1.0 - Ease(t, 0.143, 0.322) + Ease(t, 0.906, 1.00))
+	let y = lift - 0.73 * (Ease(t, 0.484, 0.60) - Ease(t, 0.65, 0.755))
+	Aim(p, x, y, z, 0.692 - 0.119 * grasp)
+	Rotate(p.fan, 0.0, s.fan, 0.0)
+	let feed = Ease(t, 0.30, 0.813)
+	let offset = feed * 5.0
+	Move(p.belt, (offset - math.Floor(offset)) * 0.252, 0.0, 0.0)
+	var i = 0
+	for i < 6 {
+		let b = p.boxes[(slot + i) % 6]
+		if i == 0 {
+			Show(b, t < 0.899)
+			let drop = math.Clamp((t - 0.628) / 0.132, 0.0, 1.0)
+			let bounce = math.Sin(math.PI * math.Clamp((t - 0.76) / 0.10, 0.0, 1.0))
+			let boxY = if t < 0.628 { y - 0.8 } else { 1.62 - 0.825 * drop * drop + 0.125 * bounce }
+			if t < 0.628 {
+				Move(b, x, boxY, z)
+			} else {
+				Move(b, laneX, boxY, 2.05)
+			}
+			Scale(b, 1.0 - 0.995 * Ease(t, 0.817, 0.899))
+		} else {
+			let pos = -0.815 - (i as F64 - feed) * 1.26
+			Show(b, pos >= -5.25)
+			Move(b, pos, 1.398, -0.32)
+			Scale(b, math.Clamp(Ease(pos, -5.25, -4.75), 0.01, 1.0))
+		}
+		if i < 3 {
+			Show(p.lamps[i], i == s.lane && t >= 0.14 && t < 0.94)
+		}
+		i += 1
+	}
+}

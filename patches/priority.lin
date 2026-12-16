@@ -1,0 +1,5 @@
+//! Express parcels (lightning sticker) now share the dedicated B lane.
+pub fun LaneFor(color: I64, express: Bool) -> I64 {
+	if express { return 1 }
+	color
+}

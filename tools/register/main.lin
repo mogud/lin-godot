@@ -1,0 +1,86 @@
+//! Only generate the members used by this scene. The ABI adapter stays hand-written.
+import std.gen
+
+fun Valid(s: String) -> Bool {
+	if s == "" { return false }
+	var i = 0
+	for i < s.Len() {
+		let c = s.ByteAt(i)
+		if !(c >= b'a' && c <= b'z' || c >= b'A' && c <= b'Z' || i > 0 && c >= b'0' && c <= b'9' || c == b'_') {
+			return false
+		}
+		i += 1
+	}
+	true
+}
+
+pub fun Main() -> I64 {
+	let input = gen.ReadInput()
+	var out = gen.GenOutput.New()
+	let snap = match gen.ParseSnapshot(input.snapshotJson) {
+		.Ok(s) => s
+		.Err(e) => {
+			out.Error("lin.toml", 1, e)
+			return out.Emit()
+		}
+	}
+	let reg = StringBuilder.New()
+	let cases = StringBuilder.New()
+	var id = 1
+	var node = ""
+	for t in snap.structs {
+		if let .Some(attr) = t.GetAttr("GodotNode") {
+			let base = attr.Arg("parent", 0)
+			let event = attr.Arg("signalName", 1)
+			if node != "" || base != "Node" || !Valid(event) {
+				out.Error(t.file, attr.line, "Expected one Node with a named signal")
+				return out.Emit()
+			}
+			node = t.name
+			reg.Append("fun ExtensionName() -> String { \"" + node + "\" }\n")
+			reg.Append("fun ParentName() -> String { \"" + base + "\" }\n")
+			reg.Append("fun SignalName() -> String { \"" + event + "\" }\n")
+			reg.Append("fun RegisterMembers() {\n    RegisterSignal(SignalName())\n")
+			for f in t.fields {
+				if !f.HasAttr("Property") { continue }
+				if f.typ != "I64" {
+					out.Error(t.file, f.line, "Only I64 is bound by this example")
+					return out.Emit()
+				}
+				let key = I64ToString(id)
+				reg.Append("    RegisterProperty(\"" + f.name + "\", " + key + ")\n")
+				cases.Append("    if code == " + key + " { return s." + f.name + " }\n")
+				cases.Append("    if code == " + I64ToString(id + 1) + " { s." + f.name + " = value; return 0 }\n")
+				id += 2
+			}
+		}
+	}
+	if node == "" {
+		out.Error("lin.toml", 1, "Missing @GodotNode")
+		return out.Emit()
+	}
+	let used: Set[String] = []
+	for f in snap.functions {
+		if let .Some(attr) = f.GetAttr("GodotMethod") {
+			let n = attr.Arg("name", 0)
+			if !Valid(n) || used.Has(n) || f.params.Len() != 1 || f.params[0].typ != "^" + node || f.retType != "I64" {
+				out.Error(f.file, f.line, "Expected a unique Godot name and a function (^" + node + ") -> I64")
+				return out.Emit()
+			}
+			used.Add(n)
+			let key = I64ToString(id)
+			reg.Append("    RegisterMethod(\"" + n + "\", " + key + ", false)\n")
+			cases.Append("    if code == " + key + " { return " + f.name + "(s) }\n")
+			id += 1
+		}
+	}
+	reg.Append("""
+		}
+
+		fun Dispatch(code: I64, s: ^
+		""" + node + ", value: I64) -> I64 {\n")
+	reg.Append(cases.Build())
+	reg.Append("    0\n}\n")
+	out.AddFile("members.gen.lin", reg.Build())
+	out.Emit()
+}

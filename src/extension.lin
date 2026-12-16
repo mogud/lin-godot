@@ -1,0 +1,173 @@
+//! Minimal Godot 4.8 GDExtension entry points for Windows x64.
+import std.ffi
+
+@ReprC
+struct Initialization {
+	level: I32
+	userdata: I64
+	initialize: I64
+	deinitialize: I64
+}
+
+// GDExtensionClassCreationInfo6. No custom property list or reference callbacks.
+@ReprC
+struct Creation {
+	isVirtual: U8 = 0
+	isAbstract: U8 = 0
+	exposed: U8 = 1
+	runtime: U8 = 0
+	icon: I64 = 0
+	properties: Array[I64, 7] = Array.Zero()
+	notify: I64
+	references: Array[I64, 3] = Array.Zero()
+	create: I64
+	free: I64
+	recreate: I64 = 0
+	getVirtual: I64
+	virtualData: I64 = 0
+	callData: I64 = 0
+	userdata: I64 = 0
+}
+
+unsafe var lookup: I64 = 0
+unsafe var library: I64 = 0
+unsafe var classKey: I64 = 0
+unsafe var parentKey: I64 = 0
+unsafe var processKey: I64 = 0
+
+fun Proc(name: String) -> I64 {
+	unsafe {
+		let key = ffi.ToCString(name)
+		let get = lookup as ffi.CFunc[(*U8) -> I64]
+		let address = get(key)
+		ffi.Free(key as *ffi.CVoid)
+		address
+	}
+}
+
+fun Name(text: String) -> I64 {
+	unsafe {
+		var out = 0
+		let bytes = ffi.ToCString(text)
+		let init = Proc("string_name_new_with_latin1_chars") as ffi.CFunc[(*I64, *U8, U8) -> Unit]
+		init(&out, bytes, 0)
+		ffi.Free(bytes as *ffi.CVoid)
+		out
+	}
+}
+
+fun DropValue(typ: I32, value: I64) {
+	unsafe {
+		let destructor = Proc("variant_get_ptr_destructor") as ffi.CFunc[(I32) -> I64]
+		let drop = destructor(typ) as ffi.CFunc[(*I64) -> Unit]
+		drop(&value)
+	}
+}
+
+fun Bind(owner: String, method: String, hash: I64) -> I64 {
+	unsafe {
+		let c = Name(owner)
+		let n = Name(method)
+		let bind = Proc("classdb_get_method_bind") as ffi.CFunc[(*I64, *I64, I64) -> I64]
+		let out = bind(&c, &n, hash)
+		DropValue(21, n)
+		DropValue(21, c)
+		out
+	}
+}
+
+fun Create(_data: I64, notify: U8) -> I64 {
+	unsafe {
+		let make = Proc("classdb_construct_object3") as ffi.CFunc[(*I64) -> I64]
+		let node = make(&parentKey)
+		if node == 0 { return 0 }
+		let handle = ffi.GcHandle.New(box LinSorter{ node: node })
+		let attach = Proc("object_set_instance") as ffi.CFunc[(I64, *I64, U64) -> Unit]
+		attach(node, &classKey, handle.raw)
+		if notify != 0 {
+			let send = Proc("object_method_bind_ptrcall") as ffi.CFunc[(I64, I64, *I64, I64) -> Unit]
+			let code = 0
+			let reversed: U8 = 0
+			var args: Array[I64, 2] = Array.Zero()
+			args[0] = &code as I64
+			args[1] = &reversed as I64
+			send(Bind("Object", "notification", 4023243586), node, args.AsPtr(), 0)
+		}
+		node
+	}
+}
+
+fun Destroy(_data: I64, instance: U64) {
+	_ = ffi.GcHandle.FromRaw(instance).Free()
+}
+
+fun Process(instance: U64, args: *I64, _out: I64) {
+	if unsafe { inEditor } { return }
+	if let .Some(s) = ffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
+		let dt = unsafe { *(args[0] as *F64) }
+		Tick(s, dt)
+	}
+}
+
+// NOTIFICATION_WM_CLOSE_REQUEST. Allow the audio mixer to release active voices.
+fun Notify(instance: U64, what: I32, _reversed: U8) {
+	if what != 1006 || unsafe { inEditor } { return }
+	if let .Some(s) = ffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
+		if s.tree == 0 || s.closing > 0.0 { return }
+		let stop = Bind("AudioStreamPlayer", "stop", 3218959716)
+		Send(stop, Child(s.node, "../Grab"), 0, 0)
+		Send(stop, Child(s.node, "../Chime"), 0, 0)
+		s.closing = 0.16
+	}
+}
+
+fun Virtual(_data: I64, name: *I64, _hash: U32) -> I64 {
+	unsafe {
+		if *name == processKey { return ffi.CFunc.Of(Process).Addr() }
+		0
+	}
+}
+
+fun Initialize(_data: I64, level: I32) {
+	if level != 2 { return }
+	unsafe {
+		classKey = Name(ExtensionName())
+		parentKey = Name(ParentName())
+		processKey = Name("_process")
+		let info = Creation{
+			notify: ffi.CFunc.Of(Notify).Addr()
+			create: ffi.CFunc.Of(Create).Addr()
+			free: ffi.CFunc.Of(Destroy).Addr()
+			getVirtual: ffi.CFunc.Of(Virtual).Addr()
+		}
+		let register = Proc("classdb_register_extension_class6") as ffi.CFunc[(I64, *I64, *I64, *Creation) -> Unit]
+		register(library, &classKey, &parentKey, &info)
+		SetupGodot()
+		RegisterMembers()
+	}
+}
+
+fun Deinitialize(_data: I64, level: I32) {
+	if level != 2 { return }
+	unsafe {
+		let unregister = Proc("classdb_unregister_extension_class") as ffi.CFunc[(I64, *I64) -> Unit]
+		unregister(library, &classKey)
+		DropValue(21, processKey)
+		DropValue(21, parentKey)
+		DropValue(21, classKey)
+		Println("Parcel: live handles " + I64ToString(ffi.GcHandle.ActiveCount()))
+	}
+}
+
+@Export("parcel_init")
+pub fun Init(get: I64, lib: I64, init: *Initialization) -> U8 {
+	unsafe {
+		lookup = get
+		library = lib
+		init.level = 2
+		init.userdata = 0
+		init.initialize = ffi.CFunc.Of(Initialize).Addr()
+		init.deinitialize = ffi.CFunc.Of(Deinitialize).Addr()
+	}
+	1
+}

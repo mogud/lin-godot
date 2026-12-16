@@ -1,0 +1,192 @@
+//! Only the ptrcalls needed by this scene. 4.8 standard-precision Vector3 is 12 bytes.
+import std.ffi
+import std.path
+
+@ReprC
+struct Vec3 {
+	x: F32
+	y: F32
+	z: F32
+}
+
+unsafe var ptrCall: I64 = 0
+unsafe var getNode: I64 = 0
+unsafe var move: I64 = 0
+unsafe var turn: I64 = 0
+unsafe var size: I64 = 0
+unsafe var show3D: I64 = 0
+unsafe var showUI: I64 = 0
+unsafe var labelText: I64 = 0
+unsafe var buttonText: I64 = 0
+unsafe var playSound: I64 = 0
+unsafe var inEditor: Bool = false
+
+fun Text(text: String) -> I64 {
+	unsafe {
+		let init = Proc("string_new_with_utf8_chars") as ffi.CFunc[(*I64, *U8) -> Unit]
+		let bytes = ffi.ToCString(text)
+		var out = 0
+		init(&out, bytes)
+		ffi.Free(bytes as *ffi.CVoid)
+		out
+	}
+}
+
+fun Singleton(name: String) -> I64 {
+	unsafe {
+		let key = Name(name)
+		let get = Proc("global_get_singleton") as ffi.CFunc[(*I64) -> I64]
+		let obj = get(&key)
+		DropValue(21, key)
+		obj
+	}
+}
+
+fun SetupGodot() {
+	unsafe {
+		ptrCall = Proc("object_method_bind_ptrcall")
+		getNode = Bind("Node", "get_node_or_null", 2734337346)
+		move = Bind("Node3D", "set_position", 3460891852)
+		turn = Bind("Node3D", "set_rotation", 3460891852)
+		size = Bind("Node3D", "set_scale", 3460891852)
+		show3D = Bind("Node3D", "set_visible", 2586408642)
+		showUI = Bind("CanvasItem", "set_visible", 2586408642)
+		labelText = Bind("Label", "set_text", 83702148)
+		buttonText = Bind("Button", "set_text", 83702148)
+		playSound = Bind("AudioStreamPlayer", "play", 1958160172)
+		let engine = Singleton("Engine")
+		var flag: U8 = 0
+		let ask = ptrCall as ffi.CFunc[(I64, I64, I64, *U8) -> Unit]
+		ask(Bind("Engine", "is_editor_hint", 36873697), engine, 0, &flag)
+		inEditor = flag != 0
+	}
+}
+
+// All single argument methods use a pointer to a one-element argument vector.
+fun Send(method: I64, obj: I64, arg: I64, out: I64) {
+	if obj == 0 { return }
+	unsafe {
+		let call = ptrCall as ffi.CFunc[(I64, I64, *I64, I64) -> Unit]
+		call(method, obj, &arg, out)
+	}
+}
+
+fun TakeString(result: I64) -> String {
+	unsafe {
+		let utf8 = Proc("string_to_utf8_chars") as ffi.CFunc[(*I64, I64, I64) -> I64]
+		let len = utf8(&result, 0, 0)
+		let buf = ffi.AllocBytes(len + 1)
+		_ = utf8(&result, buf as I64, len)
+		let out = ffi.StringFromBytes(buf as *U8, len)
+		ffi.Free(buf)
+		DropValue(4, result)
+		out
+	}
+}
+
+fun Absolute(resource: String) -> String {
+	unsafe {
+		let raw = Text(resource)
+		var result = 0
+		Send(Bind("ProjectSettings", "globalize_path", 3135753539), Singleton("ProjectSettings"), &raw as I64, &result as I64)
+		DropValue(4, raw)
+		let file = TakeString(result)
+		if path.Path.New(file).IsAbs() { return file }
+		// PCK paths may be relative. Lin reads the external patch beside the executable.
+		var exe = 0
+		Send(Bind("OS", "get_executable_path", 201670096), Singleton("OS"), 0, &exe as I64)
+		path.Path.New(TakeString(exe)).Dir().Join(file).ToString()
+	}
+}
+
+fun Child(node: I64, path: String) -> I64 {
+	unsafe {
+		let getCtor = Proc("variant_get_ptr_constructor") as ffi.CFunc[(I32, I32) -> I64]
+		let init = getCtor(22, 2) as ffi.CFunc[(*I64, *I64) -> Unit]
+		let text = Text(path)
+		let arg = &text as I64
+		var np = 0
+		init(&np, &arg)
+		var child = 0
+		Send(getNode, node, &np as I64, &child as I64)
+		DropValue(22, np)
+		DropValue(4, text)
+		child
+	}
+}
+
+fun Transform(method: I64, node: I64, x: F64, y: F64, z: F64) {
+	let v = Vec3{ x: x as F32; y: y as F32; z: z as F32 }
+	unsafe {
+		Send(method, node, &v as I64, 0)
+	}
+}
+
+fun Move(node: I64, x: F64, y: F64, z: F64) {
+	unsafe {
+		Transform(move, node, x, y, z)
+	}
+}
+
+fun Rotate(node: I64, x: F64, y: F64, z: F64) {
+	unsafe {
+		Transform(turn, node, x, y, z)
+	}
+}
+
+fun Scale(node: I64, factor: F64) {
+	unsafe {
+		Transform(size, node, factor, factor, factor)
+	}
+}
+
+fun Show(node: I64, visible: Bool) {
+	unsafe {
+		Send(show3D, node, &visible as I64, 0)
+	}
+}
+
+fun Display(node: I64, visible: Bool) {
+	unsafe {
+		Send(showUI, node, &visible as I64, 0)
+	}
+}
+
+fun Caption(node: I64, text: String, button: Bool) {
+	unsafe {
+		let value = Text(text)
+		let method = if button { buttonText } else { labelText }
+		Send(method, node, &value as I64, 0)
+		DropValue(4, value)
+	}
+}
+
+fun Sound(node: I64) {
+	let offset = 0.0
+	unsafe {
+		Send(playSound, node, &offset as I64, 0)
+	}
+}
+
+fun Volume(node: I64, db: F64) {
+	unsafe {
+		Send(Bind("AudioStreamPlayer", "set_volume_db", 373806689), node, &db as I64, 0)
+	}
+}
+
+fun HandleClose(node: I64) -> I64 {
+	unsafe {
+		var tree = 0
+		Send(Bind("Node", "get_tree", 2958820483), node, 0, &tree as I64)
+		let automatic = false
+		Send(Bind("SceneTree", "set_auto_accept_quit", 2586408642), tree, &automatic as I64, 0)
+		tree
+	}
+}
+
+fun Quit(tree: I64) {
+	let code = 0
+	unsafe {
+		Send(Bind("SceneTree", "quit", 1995695955), tree, &code as I64, 0)
+	}
+}
