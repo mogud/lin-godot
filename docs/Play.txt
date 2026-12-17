@@ -21,4 +21,4 @@ bin/priority.lbc 是可执行的 Lin 差量补丁，仅使用可信来源的文�
 软件未作代码签名。可使用 Release 附带的 SHA-256 校验压缩包。
 
 源码与反馈  https://github.com/mogud/lin-godot
-Godot 4.8 和 Lin 0.11.0 的许可证随包放在 licenses 目录。
+Godot 4.8 和 Lin 0.11.1 的许可证随包放在 licenses 目录。
