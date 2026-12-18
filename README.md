@@ -1,6 +1,6 @@
 # Parcel Shift · 分拣工厂
 
-用 [Lin 0.11.1](https://github.com/mogud/lin/releases/tag/0.11.1) 为 Godot 4.8 写一个原生节点。机械臂抓取、传送带、分拣规则和计数都在 Lin 中运行。按 **P** 就能给正在工作的机械臂换一条规则。
+用 [Lin 0.11.1](https://github.com/linlang-dev/lin/releases/tag/0.11.1) 为 Godot 4.8 写一个原生节点。机械臂抓取、传送带、分拣规则和计数都在 Lin 中运行。按 **P** 就能给正在工作的机械臂换一条规则。
 
 **[下载 Windows x64 试玩包](https://github.com/mogud/lin-godot/releases/latest/download/ParcelShift-Windows-x64.zip)** · [SHA-256](https://github.com/mogud/lin-godot/releases/latest/download/ParcelShift-Windows-x64.zip.sha256) · [高清截图](docs/preview.png)
 
