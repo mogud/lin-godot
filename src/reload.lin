@@ -9,7 +9,7 @@ pub fun TogglePatch(s: ^LinSorter) -> I64 {
 		match hot.LoadPatchFile(path) {
 			.Ok(_) => {}
 			.Err(e) => {
-				Println("Parcel: cannot load " + path + " (" + e + ")")
+				Println("Parcel: cannot load " + path + " (" + e.ToString() + ")")
 				Caption(Child(s.node, "../Hud/Rule"), "补丁不可用", false)
 				return -1
 			}

@@ -1,5 +1,7 @@
 //! Minimal Godot 4.8 GDExtension entry points for Windows x64.
-import std.ffi
+import core.ffi
+import std.alloc
+import std.ffi as sffi
 
 @ReprC
 struct Initialization {
@@ -37,10 +39,13 @@ unsafe var processKey: I64 = 0
 
 fun Proc(name: String) -> I64 {
 	unsafe {
-		let key = ffi.ToCString(name)
+		let key = match sffi.ToCString(name) {
+			.Some(p) => p
+			.None => return 0
+		}
 		let get = lookup as ffi.CFunc[(*U8) -> I64]
 		let address = get(key)
-		ffi.Free(key as *ffi.CVoid)
+		alloc.Free(key)
 		address
 	}
 }
@@ -48,10 +53,13 @@ fun Proc(name: String) -> I64 {
 fun Name(text: String) -> I64 {
 	unsafe {
 		var out = 0
-		let bytes = ffi.ToCString(text)
+		let bytes = match sffi.ToCString(text) {
+			.Some(p) => p
+			.None => return 0
+		}
 		let init = Proc("string_name_new_with_latin1_chars") as ffi.CFunc[(*I64, *U8, U8) -> Unit]
 		init(&out, bytes, 0)
-		ffi.Free(bytes as *ffi.CVoid)
+		alloc.Free(bytes)
 		out
 	}
 }
@@ -81,9 +89,9 @@ fun Create(_data: I64, notify: U8) -> I64 {
 		let make = Proc("classdb_construct_object3") as ffi.CFunc[(*I64) -> I64]
 		let node = make(&parentKey)
 		if node == 0 { return 0 }
-		let handle = ffi.GcHandle.New(box LinSorter{ node: node })
+		let handle = sffi.GcHandle.New(box LinSorter{ node: node })
 		let attach = Proc("object_set_instance") as ffi.CFunc[(I64, *I64, U64) -> Unit]
-		attach(node, &classKey, handle.raw)
+		attach(node, &classKey, handle.ToRaw())
 		if notify != 0 {
 			let send = Proc("object_method_bind_ptrcall") as ffi.CFunc[(I64, I64, *I64, I64) -> Unit]
 			let code = 0
@@ -98,12 +106,12 @@ fun Create(_data: I64, notify: U8) -> I64 {
 }
 
 fun Destroy(_data: I64, instance: U64) {
-	_ = ffi.GcHandle.FromRaw(instance).Free()
+	_ = sffi.GcHandle.FromRaw(instance).Free()
 }
 
 fun Process(instance: U64, args: *I64, _out: I64) {
 	if unsafe { inEditor } { return }
-	if let .Some(s) = ffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
+	if let .Some(s) = sffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
 		let dt = unsafe { *(args[0] as *F64) }
 		Tick(s, dt)
 	}
@@ -112,7 +120,7 @@ fun Process(instance: U64, args: *I64, _out: I64) {
 // NOTIFICATION_WM_CLOSE_REQUEST. Allow the audio mixer to release active voices.
 fun Notify(instance: U64, what: I32, _reversed: U8) {
 	if what != 1006 || unsafe { inEditor } { return }
-	if let .Some(s) = ffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
+	if let .Some(s) = sffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
 		if s.tree == 0 || s.closing > 0.0 { return }
 		let stop = Bind("AudioStreamPlayer", "stop", 3218959716)
 		Send(stop, Child(s.node, "../Grab"), 0, 0)
@@ -123,7 +131,7 @@ fun Notify(instance: U64, what: I32, _reversed: U8) {
 
 fun Virtual(_data: I64, name: *I64, _hash: U32) -> I64 {
 	unsafe {
-		if *name == processKey { return ffi.CFunc.Of(Process).Addr() }
+		if *name == processKey { return ffi.CFunc.Of(Process).Addr() as I64 }
 		0
 	}
 }
@@ -135,10 +143,10 @@ fun Initialize(_data: I64, level: I32) {
 		parentKey = Name(ParentName())
 		processKey = Name("_process")
 		let info = Creation{
-			notify: ffi.CFunc.Of(Notify).Addr()
-			create: ffi.CFunc.Of(Create).Addr()
-			free: ffi.CFunc.Of(Destroy).Addr()
-			getVirtual: ffi.CFunc.Of(Virtual).Addr()
+			notify: ffi.CFunc.Of(Notify).Addr() as I64
+			create: ffi.CFunc.Of(Create).Addr() as I64
+			free: ffi.CFunc.Of(Destroy).Addr() as I64
+			getVirtual: ffi.CFunc.Of(Virtual).Addr() as I64
 		}
 		let register = Proc("classdb_register_extension_class6") as ffi.CFunc[(I64, *I64, *I64, *Creation) -> Unit]
 		register(library, &classKey, &parentKey, &info)
@@ -155,7 +163,7 @@ fun Deinitialize(_data: I64, level: I32) {
 		DropValue(21, processKey)
 		DropValue(21, parentKey)
 		DropValue(21, classKey)
-		Println("Parcel: live handles " + I64ToString(ffi.GcHandle.ActiveCount()))
+		Println("Parcel: live handles " + I64ToString(sffi.GcHandle.ActiveCount()))
 	}
 }
 
@@ -166,8 +174,8 @@ pub fun Init(get: I64, lib: I64, init: *Initialization) -> U8 {
 		library = lib
 		init.level = 2
 		init.userdata = 0
-		init.initialize = ffi.CFunc.Of(Initialize).Addr()
-		init.deinitialize = ffi.CFunc.Of(Deinitialize).Addr()
+		init.initialize = ffi.CFunc.Of(Initialize).Addr() as I64
+		init.deinitialize = ffi.CFunc.Of(Deinitialize).Addr() as I64
 	}
 	1
 }

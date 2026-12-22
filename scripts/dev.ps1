@@ -67,7 +67,7 @@ function Build-Parcel {
 }
 
 if (!$Lin) {
-    $Lin = "$work/sdk/lin-0.18.0-windows-x86_64/bin/lin.exe"
+    $Lin = "$work/sdk/lin-0.20.0-windows-x86_64/bin/lin.exe"
     if (!(Test-Path -LiteralPath $Lin)) { $Lin = 'lin.exe' }
 }
 if (!$Godot) { $Godot = 'godot.exe' }
@@ -76,7 +76,7 @@ $Godot = (Get-Command -Name $Godot -CommandType Application -ErrorAction Stop | 
 $sdk = Split-Path (Split-Path $Lin)
 $env:LIN_HOT_WATCH_FILE = $null
 $env:PARCEL_WATCH = $null
-if ((& $Lin version) -notmatch '^lin 0\.18\.0 ') { throw 'Use the Windows x64 Lin 0.18.0 release. Run scripts/setup.ps1.' }
+if ((& $Lin version) -notmatch '^lin 0\.20\.0 ') { throw 'Use the Windows x64 Lin 0.20.0 release. Run scripts/setup.ps1.' }
 $version = (& $Godot --version | Out-String).Trim()
 if ($version -notmatch '^4\.8\.stable') { throw "Expected Godot 4.8 stable. Got $version" }
 

@@ -1,5 +1,6 @@
 //! GDExtension has two call paths. Dynamic calls use Variants, typed calls pass native storage.
-import std.ffi
+import core.ffi
+import std.ffi as sffi
 
 @ReprC
 struct PropertyInfo {
@@ -49,7 +50,7 @@ fun Call(tag: I64, instance: U64, args: *I64, count: I64, out: I64, err: *I32) {
 			err[2] = arity as I32
 			return
 		}
-		if let .Some(s) = ffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
+		if let .Some(s) = sffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
 			if tag < 0 {
 				let kind = Proc("variant_get_type") as ffi.CFunc[(I64) -> I32]
 				if kind(args[0]) != 2 {
@@ -72,7 +73,7 @@ fun Call(tag: I64, instance: U64, args: *I64, count: I64, out: I64, err: *I32) {
 }
 
 fun NativeCall(tag: I64, instance: U64, args: *I64, out: I64) {
-	if let .Some(s) = ffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
+	if let .Some(s) = sffi.GcHandle.FromRaw(instance).Get[LinSorter]() {
 		unsafe {
 			if tag < 0 {
 				_ = Dispatch(-tag, s, *(args[0] as *I64))
@@ -100,8 +101,8 @@ fun RegisterMethod(name: String, code: I64, setter: Bool) {
 		var method = MethodInfo{
 			name: &key as I64
 			data: code
-			call: ffi.CFunc.Of(Call).Addr()
-			ptrcall: ffi.CFunc.Of(NativeCall).Addr()
+			call: ffi.CFunc.Of(Call).Addr() as I64
+			ptrcall: ffi.CFunc.Of(NativeCall).Addr() as I64
 			result: &info as I64
 		}
 		if setter {

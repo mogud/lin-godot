@@ -1,5 +1,7 @@
 //! Only the ptrcalls needed by this scene. 4.8 standard-precision Vector3 is 12 bytes.
-import std.ffi
+import core.ffi
+import std.alloc
+import std.ffi as sffi
 import std.path
 
 @ReprC
@@ -24,10 +26,13 @@ unsafe var inEditor: Bool = false
 fun Text(text: String) -> I64 {
 	unsafe {
 		let init = Proc("string_new_with_utf8_chars") as ffi.CFunc[(*I64, *U8) -> Unit]
-		let bytes = ffi.ToCString(text)
+		let bytes = match sffi.ToCString(text) {
+			.Some(p) => p
+			.None => return 0
+		}
 		var out = 0
 		init(&out, bytes)
-		ffi.Free(bytes as *ffi.CVoid)
+		alloc.Free(bytes)
 		out
 	}
 }
@@ -75,10 +80,10 @@ fun TakeString(result: I64) -> String {
 	unsafe {
 		let utf8 = Proc("string_to_utf8_chars") as ffi.CFunc[(*I64, I64, I64) -> I64]
 		let len = utf8(&result, 0, 0)
-		let buf = ffi.AllocBytes(len + 1)
+		let buf = alloc.Alloc[U8](len + 1)
 		_ = utf8(&result, buf as I64, len)
-		let out = ffi.StringFromBytes(buf as *U8, len)
-		ffi.Free(buf)
+		let out = sffi.StringFromBytes(buf, len)
+		alloc.Free(buf)
 		DropValue(4, result)
 		out
 	}

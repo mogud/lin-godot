@@ -15,12 +15,18 @@ fun Valid(s: String) -> Bool {
 }
 
 pub fun Main() -> I64 {
-	let input = gen.ReadInput()
 	var out = gen.GenOutput.New()
+	let input = match gen.ReadInput() {
+		.Ok(v) => v
+		.Err(e) => {
+			out.Error("lin.toml", 1, e.ToString())
+			return out.Emit()
+		}
+	}
 	let snap = match gen.ParseSnapshot(input.snapshotJson) {
 		.Ok(s) => s
 		.Err(e) => {
-			out.Error("lin.toml", 1, e)
+			out.Error("lin.toml", 1, e.ToString())
 			return out.Emit()
 		}
 	}
@@ -30,8 +36,8 @@ pub fun Main() -> I64 {
 	var node = ""
 	for t in snap.structs {
 		if let .Some(attr) = t.GetAttr("GodotNode") {
-			let base = attr.Arg("parent", 0)
-			let event = attr.Arg("signalName", 1)
+			let base = attr.Arg("parent", 0) ?? ""
+			let event = attr.Arg("signalName", 1) ?? ""
 			if node != "" || base != "Node" || !Valid(event) {
 				out.Error(t.file, attr.line, "Expected one Node with a named signal")
 				return out.Emit()
@@ -62,7 +68,7 @@ pub fun Main() -> I64 {
 	let used: Set[String] = []
 	for f in snap.functions {
 		if let .Some(attr) = f.GetAttr("GodotMethod") {
-			let n = attr.Arg("name", 0)
+			let n = attr.Arg("name", 0) ?? ""
 			if !Valid(n) || used.Has(n) || f.params.Len() != 1 || f.params[0].typ != "^" + node || f.retType != "I64" {
 				out.Error(f.file, f.line, "Expected a unique Godot name and a function (^" + node + ") -> I64")
 				return out.Emit()
@@ -74,11 +80,7 @@ pub fun Main() -> I64 {
 			id += 1
 		}
 	}
-	reg.Append("""
-		}
-
-		fun Dispatch(code: I64, s: ^
-		""" + node + ", value: I64) -> I64 {\n")
+	reg.Append("}\n\nfun Dispatch(code: I64, s: ^" + node + ", value: I64) -> I64 {\n")
 	reg.Append(cases.Build())
 	reg.Append("    0\n}\n")
 	out.AddFile("members.gen.lin", reg.Build())
