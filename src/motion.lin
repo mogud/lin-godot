@@ -25,9 +25,9 @@ fun Attach(root: I64) -> ^Plant {
 	let lamps: List[I64] = []
 	var i = 0
 	for i < 6 {
-		boxes.Push(Child(root, "Parcel" + I64ToString(i)))
+		boxes.Push(Child(root, "Parcel" + i.ToString()))
 		if i < 3 {
-			lamps.Push(Child(root, "Lamp" + I64ToString(i)))
+			lamps.Push(Child(root, "Lamp" + i.ToString()))
 		}
 		i += 1
 	}

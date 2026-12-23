@@ -1,13 +1,13 @@
 param([string] $Zip)
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path (Split-Path $PSScriptRoot) '.work/sdk'
-$name = 'lin-0.20.0-windows-x86_64'
-$expected = 'aadd114754b9a4cc74491051e3ff1cb8df685349fdfebe84eabafe90a978ae88'
+$name = 'lin-0.20.2-windows-x86_64'
+$expected = 'b29138ff63e0eac49ac943854169b624d8acdbabae996ff02a15f6b72a025c7b'
 [void][IO.Directory]::CreateDirectory($dir)
 if (!$Zip) {
     $Zip = Join-Path $dir "$name.zip"
     if (!(Test-Path -LiteralPath $Zip)) {
-        $url = "https://github.com/linlang-dev/lin/releases/download/0.20.0/$name.zip"
+        $url = "https://github.com/linlang-dev/lin/releases/download/0.20.2/$name.zip"
         Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile "$Zip.part"
         if ((& "$PSScriptRoot/sha256.ps1" "$Zip.part") -ne $expected) { throw 'Lin SHA-256 mismatch.' }
         Move-Item -LiteralPath "$Zip.part" -Destination $Zip

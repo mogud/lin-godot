@@ -1,6 +1,6 @@
 # Parcel Shift · 分拣工厂
 
-用 [Lin 0.18.0](https://github.com/linlang-dev/lin/releases/tag/0.18.0) 为 Godot 4.8 写一个原生节点。机械臂抓取、传送带、分拣规则和计数都在 Lin 中运行。按 **P** 就能给正在工作的机械臂换一条规则。
+用 [Lin 0.20.2](https://github.com/linlang-dev/lin/releases/tag/0.20.2) 为 Godot 4.8 写一个原生节点。机械臂抓取、传送带、分拣规则和计数都在 Lin 中运行。按 **P** 就能给正在工作的机械臂换一条规则。
 
 **[下载 Windows x64 试玩包](https://github.com/mogud/lin-godot/releases/latest/download/ParcelShift-Windows-x64.zip)** · [SHA-256](https://github.com/mogud/lin-godot/releases/latest/download/ParcelShift-Windows-x64.zip.sha256) · [高清截图](docs/preview.png)
 
@@ -53,7 +53,9 @@ $env:GODOT4 = 'D:\Godot_v4.8-stable_win64\Godot_v4.8-stable_win64.exe'
 .\scripts\dev.ps1 run
 ```
 
-`setup.ps1` 下载并校验官方 Lin 0.18.0，解压到项目的 `.work/sdk`。已有发行包时可以用 `-Zip` 指定本地压缩包。也可以跳过这一步，将 `LIN_BIN` 设为解压后的 `bin\lin.exe`。
+`setup.ps1` 下载并校验官方 Lin 0.20.2，解压到项目的 `.work/sdk`。已有发行包时可以用 `-Zip` 指定本地压缩包。也可以跳过这一步，将 `LIN_BIN` 设为解压后的 `bin\lin.exe`。
+
+仓库的 CI 在 `ubuntu-latest` 和 `windows-latest` 上使用官方 Lin 0.20.2 运行 `lin fetch`、`lin fmt --check`、`lin check --deny-warnings`、`lin test --no-cache`（Linux 额外运行 `--race`）以及共享库和热更新基线构建。完整的 Godot 集成测试需要本机安装 Godot 4.8 与 Windows x64 导出环境，通过 `just test` 或 `just package` 运行。
 
 装有 [just](https://just.systems/) 时，可使用以下快捷命令。每个命令也可写成 `.\scripts\dev.ps1 <操作名>`。
 

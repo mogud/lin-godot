@@ -53,10 +53,10 @@ pub fun Main() -> I64 {
 					out.Error(t.file, f.line, "Only I64 is bound by this example")
 					return out.Emit()
 				}
-				let key = I64ToString(id)
+				let key = id.ToString()
 				reg.Append("    RegisterProperty(\"" + f.name + "\", " + key + ")\n")
 				cases.Append("    if code == " + key + " { return s." + f.name + " }\n")
-				cases.Append("    if code == " + I64ToString(id + 1) + " { s." + f.name + " = value; return 0 }\n")
+				cases.Append("    if code == " + (id + 1).ToString() + " { s." + f.name + " = value; return 0 }\n")
 				id += 2
 			}
 		}
@@ -74,7 +74,7 @@ pub fun Main() -> I64 {
 				return out.Emit()
 			}
 			used.Add(n)
-			let key = I64ToString(id)
+			let key = id.ToString()
 			reg.Append("    RegisterMethod(\"" + n + "\", " + key + ", false)\n")
 			cases.Append("    if code == " + key + " { return " + f.name + "(s) }\n")
 			id += 1
