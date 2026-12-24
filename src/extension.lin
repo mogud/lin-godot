@@ -163,7 +163,7 @@ fun Deinitialize(_data: I64, level: I32) {
 		DropValue(21, processKey)
 		DropValue(21, parentKey)
 		DropValue(21, classKey)
-		Println("Parcel: live handles " + I64ToString(sffi.GcHandle.ActiveCount()))
+		Println("Parcel: live handles " + sffi.GcHandle.ActiveCount().ToString())
 	}
 }
 

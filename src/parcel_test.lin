@@ -1,0 +1,54 @@
+@file:When(BuildTarget.IS_TEST)
+
+import std.testing
+
+@Test
+fun TestBaselinePolicyAndRouting(t: ^testing.Test) {
+	t.Equal(LaneFor(0, false), 0)
+	t.Equal(LaneFor(1, false), 1)
+	t.Equal(LaneFor(2, false), 2)
+	t.Equal(LaneFor(0, true), 0)
+	t.Equal(LaneFor(2, true), 2)
+	t.Equal(ColorOf(0), 0)
+	t.Equal(ColorOf(1), 2)
+	t.Equal(ColorOf(2), 1)
+	t.Equal(ColorOf(3), 2)
+	t.Equal(ColorOf(4), 0)
+	t.Equal(ColorOf(5), 1)
+	t.Equal(Route(0), 0)
+	t.Equal(Route(1), 2)
+	t.Equal(Route(2), 1)
+	t.Equal(Route(3), 2)
+	t.Equal(Route(4), 0)
+	t.Equal(Route(5), 1)
+}
+
+@Test
+fun TestSorterStateAccessors(t: ^testing.Test) {
+	let s = box LinSorter{ node: 0; total: 7; lane: 2 }
+	t.Equal(SortedCount(s), 7)
+	t.Equal(CurrentLane(s), 2)
+}
+
+@Test
+fun TestHudDigitsPadding(t: ^testing.Test) {
+	t.Equal(Digits(0, 4), "0000")
+	t.Equal(Digits(7, 2), "07")
+	t.Equal(Digits(1234, 4), "1234")
+	t.Equal(Digits(12345, 2), "12345")
+	t.Equal(Digits(0, 0), "0")
+}
+
+@Test
+fun TestMotionEaseCurve(t: ^testing.Test) {
+	let start = Ease(0.0, 0.0, 1.0)
+	let mid = Ease(0.5, 0.0, 1.0)
+	let finish = Ease(1.0, 0.0, 1.0)
+	let low = Ease(-1.0, 0.0, 1.0)
+	let high = Ease(2.0, 0.0, 1.0)
+	t.Assert(start > -0.000001 && start < 0.000001, "ease starts at zero")
+	t.Assert(mid > 0.499999 && mid < 0.500001, "ease is symmetric at midpoint")
+	t.Assert(finish > 0.999999 && finish < 1.000001, "ease ends at one")
+	t.Assert(low > -0.000001 && low < 0.000001, "ease clamps below range")
+	t.Assert(high > 0.999999 && high < 1.000001, "ease clamps above range")
+}
