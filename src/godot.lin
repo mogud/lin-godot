@@ -1,6 +1,6 @@
 //! Only the ptrcalls needed by this scene. 4.8 standard-precision Vector3 is 12 bytes.
 import core.ffi
-import std.alloc
+import core.alloc
 import std.ffi as sffi
 import std.path
 

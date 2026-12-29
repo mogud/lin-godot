@@ -130,7 +130,7 @@ fun Tick(s: ^LinSorter, dt: F64) {
 		s.counts[s.lane] += 1
 		s.total += 1
 		if s.trace {
-			Println("Parcel: sorted=" + I64ToString(s.total) + " slot=" + I64ToString(slot) + " lane=" + I64ToString(s.lane))
+			Println("Parcel: sorted=" + s.total.ToString() + " slot=" + slot.ToString() + " lane=" + s.lane.ToString())
 		}
 		SyncHUD(s)
 		Emit(s.node)

@@ -153,9 +153,9 @@ fun RegisterSignal(name: String) {
 fun Emit(node: I64) {
 	unsafe {
 		let name = Name(SignalName())
-		var v: Array[I64, 3] = Array.Zero()
-		var out: Array[I64, 3] = Array.Zero()
-		var err: Array[I32, 3] = Array.Zero()
+		let v: Array[I64, 3] = Array.Zero()
+		let out: Array[I64, 3] = Array.Zero()
+		let err: Array[I32, 3] = Array.Zero()
 		let arg = v.AsPtr() as I64
 		Convert(21, arg, &name as I64, true)
 		let call = Proc("object_method_bind_call") as ffi.CFunc[(I64, I64, *I64, I64, *I64, *I32) -> Unit]
