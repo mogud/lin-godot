@@ -1,9 +1,9 @@
 param([string] $Zip)
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path (Split-Path $PSScriptRoot) '.work/sdk'
-$version = '0.22.0-beta.3'
+$version = '0.22.0-rc.1'
 $name = "lin-$version-windows-x86_64"
-$expected = '001dce24ffa7cb64886fbee7dfdf9084e7f9d3410bae4b200ffffc84a0de9f35'
+$expected = '2ab2d007149a29bce6b203a428eb5ad2f8de50ca62dde50ddc2a6ba0bef38f01'
 [void][IO.Directory]::CreateDirectory($dir)
 if (!$Zip) {
     $Zip = Join-Path $dir "$name.zip"

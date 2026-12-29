@@ -66,7 +66,7 @@ function Build-Parcel {
     Invoke-ParcelGodot --path $game --import
 }
 
-$linVersion = '0.22.0-beta.3'
+$linVersion = '0.22.0-rc.1'
 if (!$Lin) {
     $Lin = "$work/sdk/lin-$linVersion-windows-x86_64/bin/lin.exe"
     if (!(Test-Path -LiteralPath $Lin)) { $Lin = 'lin.exe' }
